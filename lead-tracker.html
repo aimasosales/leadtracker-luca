@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>High value leads tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--s:#0b0b0c;--s2:#141416;--line:#222225;--tx:#e8e6e1;--mu:#85827c;--gold:#b8a57a;--sage:#7e9a8b;--ox:#a86b67;--slate:#7c8ba1}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--tx);font:14px/1.6 Manrope,system-ui,sans-serif;padding:40px 20px}
+main{max-width:1080px;margin:auto}small,.mu{color:var(--mu)}h1{font:400 clamp(34px,6vw,58px)/1.05 Fraunces,serif;letter-spacing:-.02em;margin:6px 0 30px}
+h2{font:400 20px Fraunces,serif;margin-bottom:14px}
+button,input,select{font:inherit;color:inherit}
+button{background:linear-gradient(#19191c,#0d0d0f);border:1px solid var(--line);border-radius:10px;padding:9px 16px;cursor:pointer;box-shadow:inset 0 1px #ffffff0d,0 3px 0 #000,0 4px 0 #1b1b1e;transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:inset 0 2px 6px #000}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+nav{display:inline-flex;flex-wrap:wrap;gap:8px;padding:8px;background:var(--s);border:1px solid var(--line);border-radius:16px;margin-bottom:28px}
+nav button[aria-selected=true]{color:var(--gold);transform:translateY(3px);box-shadow:inset 0 2px 8px #000;border-color:#b8a57a55}
+input,select{background:var(--s);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:14px}
+.box{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:20px}
+.num{font:400 40px Fraunces,serif;display:block}
+.bar{display:grid;grid-template-columns:120px 1fr 30px;gap:10px;align-items:center;margin:8px 0}.bar i{display:block;height:6px;border-radius:6px;background:var(--gold);min-width:2px}
+.row{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+details{background:var(--s);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+summary{display:grid;grid-template-columns:1.4fr 1fr .7fr .7fr .9fr;gap:12px;padding:15px 18px;cursor:pointer;list-style:none;align-items:center}
+.pill{justify-self:start;border:1px solid currentColor;border-radius:20px;padding:1px 11px;color:var(--slate);font-size:12px}
+.Won{color:var(--sage)}.Lost{color:var(--ox)}.Call,.Proposal{color:var(--gold)}.late{color:var(--ox)}
+.body{padding:0 18px 18px}.body p{margin:6px 0;white-space:pre-wrap}.body button{margin:10px 8px 0 0}
+iframe{width:100%;height:1500px;border:0}
+#gate{max-width:340px}#gate input{width:100%;margin:8px 0 14px}[hidden]{display:none!important}
+@media(max-width:700px){summary{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<small>Luca x aimaso</small><h1>High value leads tracker</h1>
+<div id="gate"><label for="pw">Team passcode</label><input id="pw" type="password" autocomplete="current-password"><button id="go">Open tracker</button><p id="err" class="late" role="alert"></p></div>
+<div id="app" hidden>
+<div class="row"><nav role="tablist"><button data-t="dash">Dashboard</button><button data-t="leads">Leads</button><button data-t="log">Log a lead</button></nav><button id="ref">Refresh</button></div>
+<p id="note" class="mu" role="status" style="margin-bottom:14px"></p><section id="dash"></section>
+<section id="leads" hidden><div class="row" style="justify-content:flex-start;margin-bottom:14px"><input id="q" placeholder="Search handle, niche, objection" aria-label="Search leads"><select id="st" aria-label="Stage"></select><select id="ac" aria-label="Account"><option value="">Both accounts</option><option>GHK</option><option>Luca</option></select></div><div id="list"></div></section>
+<section id="log" hidden><p class="mu">New lead: fill what you know. Updating: same handle, then only what changed.</p><iframe id="f" title="Log a lead"></iframe></section>
+</div></main>
+<script>
+const $=s=>document.querySelector(s),STAGES=['Messaged','Replied','In conversation','Call booked','Proposal sent','Won','Nurture','Lost'];
+let leads=[],formId='',pw='';try{pw=sessionStorage.getItem('pw')||''}catch{}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function csv(t){const R=[[]];let v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){v+='"';i++}else q=false}else v+=c}else if(c=='"')q=true;else if(c==','){R.at(-1).push(v);v=''}else if(c=='\n'){R.at(-1).push(v);v='';R.push([])}else if(c!='\r')v+=c}R.at(-1).push(v);const h=R.shift().map(x=>x.trim().toLowerCase());return R.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim()])))}
+const today=()=>new Date().toLocaleDateString('en-CA');
+function merge(rows){const m=new Map;rows.sort((a,b)=>(a['submitted at']||'').localeCompare(b['submitted at']||''));for(const r of rows){const k=(r['ig handle']||'').toLowerCase().replace(/^.*instagram\.com\/|^@|[\/?].*$/g,'');if(!k)continue;const l=m.get(k)||{k,seen:new Set,start:(r['submitted at']||today()).slice(0,10)};for(const[n,v]of Object.entries(r))if(v)l[n]=v;if(r['first contact date'])l.start=r['first contact date'];l.seen.add(r.stage||l.stage||'Messaged');m.set(k,l)}return[...m.values()].map(l=>({...l,stage:l.stage||'Messaged',days:Math.max(0,Math.round((new Date(today())-new Date(l.start))/864e5))||0}))}
+const closed=l=>l.stage=='Won'||l.stage=='Lost',due=l=>!closed(l)&&l['next follow up']&&l['next follow up']<=today();
+const reached=(l,from)=>STAGES.slice(from,6).some(s=>l.seen.has(s));
+function bars(items){const max=Math.max(1,...items.map(x=>x[1]));return items.map(([n,c])=>`<div class="bar"><span>${n}</span><span><i style="width:${c/max*100}%"></i></span><span>${c}</span></div>`).join('')}
+function dash(){const n=leads.length,pct=x=>n?Math.round(x/n*100)+'%':'0%',d=leads.filter(due).sort((a,b)=>a['next follow up'].localeCompare(b['next follow up'])),none=leads.filter(l=>!closed(l)&&!l['next follow up']).length,obj=leads.filter(l=>l['objections or concerns']&&!closed(l)).slice(-6).reverse();
+const card=(a,b,c='')=>`<div class="box"><span class="num ${c}">${b}</span><span class="mu">${a}</span></div>`;
+$('#dash').innerHTML=`<div class="grid">${card('Leads tracked',n)}${card('Reply rate',pct(leads.filter(l=>reached(l,1)).length))}${card('Reached a call',leads.filter(l=>reached(l,3)).length)}${card('Follow ups due',d.length,d.length?'late':'')}${card('Open with no next date',none)}</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="box"><h2>Where they are now</h2>${bars(STAGES.map(s=>[s,leads.filter(l=>l.stage==s).length]))}</div>
+<div class="box"><h2>Follow up today</h2>${d.map(l=>`<div class="row"><span>@${esc(l.k)} <small>${esc(l['next follow up'])}</small></span><button data-up="${esc(l.k)}">Update</button></div>`).join('')||'<p class="mu">Nothing due.</p>'}</div>
+<div class="box"><h2>By account</h2>${bars(['GHK','Luca'].map(a=>[a,leads.filter(l=>l['outreached from']==a).length]))}</div>
+<div class="box"><h2>Latest objections</h2>${obj.map(l=>`<p><small>@${esc(l.k)}</small><br>${esc(l['objections or concerns'])}</p>`).join('')||'<p class="mu">None logged yet.</p>'}</div></div>`}
+function list(){const q=$('#q').value.toLowerCase(),s=$('#st').value,a=$('#ac').value;
+$('#list').innerHTML=leads.filter(l=>(!s||l.stage==s)&&(!a||l['outreached from']==a)&&[l.k,l['what they do'],l['objections or concerns']].join(' ').toLowerCase().includes(q)).sort((x,y)=>due(y)-due(x)).map(l=>`<details><summary><span><b>@${esc(l.k)}</b><br><small>${esc(l['what they do'])}</small></span><span class="pill ${esc(l.stage.split(' ')[0])}">${esc(l.stage)}</span><span>Brand ${esc(l['personal brand score']||'?')}/10</span><span>${l.days} days</span><span class="${due(l)?'late':'mu'}">${esc(l['next follow up']||'No next date')}</span></summary><div class="body"><p><small>Needs</small><br>${esc(l['help they need']||'Not logged')}</p><p><small>Objections</small><br>${esc(l['objections or concerns']||'None logged')}</p><p class="mu">ICP fit: ${esc(l['icp fit']||'not set')}. Account: ${esc(l['outreached from']||'not set')}.</p><button data-up="${esc(l.k)}">Update</button><button data-copy="${esc(l.k)}">Copy for group</button><button data-ig="${esc(l.k)}">Open IG</button></div></details>`).join('')||'<p class="mu">No leads match. Add one in Log a lead.</p>'}
+function tab(t,ig){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));for(const i of['dash','leads','log'])$('#'+i).hidden=i!=t;if(t=='log'&&(ig||!$('#f').src))$('#f').src=`https://tally.so/embed/${formId}?transparentBackground=1&hideTitle=1`+(ig?'&ig='+encodeURIComponent(ig):'')}
+const PASS='1234567890',CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vQORIFrqk2Q8KUfK_oXNTECdBPn_WYGNVHo9x2gvmBpeQi-0IX5fpgraUBnbesmDUbyaCq49BwfQdSr/pub?output=csv';
+function note(t,sample){$('#note').innerHTML=t+(sample?' <button id="demo">Show sample data</button>':'')}
+function demo(){const d=n=>new Date(Date.now()+n*864e5).toLocaleDateString('en-CA'),r=(h,o,s,w,b,first,next,obj)=>({'submitted at':d(first),'ig handle':h,'outreached from':o,stage:s,'what they do':w,'personal brand score':b,'help they need':'Personal brand, China access','icp fit':'Strong','first contact date':d(first),'next follow up':d(next),'objections or concerns':obj});
+leads=merge([r('sample_founder','GHK','Replied','Sample: e-com founder','4',-9,-1,'Sample: not sure about posting on camera'),r('sample_sourcing','Luca','Call booked','Sample: sourcing agency','6',-21,2,'Sample: wants to see results first'),r('sample_trader','GHK','Messaged','Sample: investor','7',-2,3,'')]);dash();list();note('Sample data only. These are not real leads. Press Refresh to load your sheet.')}
+async function load(){note('Loading your sheet');formId='9Ndp44';try{const r=await fetch(CSV+'&t='+Date.now());if(!r.ok)throw 0;leads=merge(csv(await r.text()));note(leads.length?'':'Your sheet has no leads yet. Add one in Log a lead.',!leads.length)}catch{leads=[];note('Could not reach the sheet from here. It should load once hosted.',true)}dash();list()}
+async function open_(){if(pw!==PASS){$('#err').textContent='Wrong passcode.';return}try{sessionStorage.setItem('pw',pw)}catch{}$('#gate').hidden=true;$('#app').hidden=false;tab('dash');await load()}
+$('#st').innerHTML='<option value="">All stages</option>'+STAGES.map(s=>`<option>${s}</option>`).join('');
+$('#go').onclick=()=>{pw=$('#pw').value;open_()};$('#pw').onkeydown=e=>{if(e.key=='Enter')$('#go').click()};
+$('#q').oninput=$('#st').onchange=$('#ac').onchange=list;$('#ref').onclick=load;
+document.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.id=='demo')demo();if(d.t)tab(d.t);if(d.up)tab('log',d.up);if(d.ig)window.open('https://instagram.com/'+encodeURIComponent(d.ig),'_blank','noopener');if(d.copy){const l=leads.find(x=>x.k==d.copy);navigator.clipboard.writeText(`@${l.k} | ${l['what they do']||'?'}\nStage: ${l.stage} (${l.days} days)\nBrand: ${l['personal brand score']||'?'}/10 | Fit: ${l['icp fit']||'?'}\nNeeds: ${l['help they need']||'?'}\nConcerns: ${l['objections or concerns']||'none yet'}`);b.textContent='Copied'}};
+if(pw)open_();
+</script></body></html>

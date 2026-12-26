@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s),STAGES=['Messaged','Replied','In conversation','Call booked','Proposal sent','Won','Nurture','Lost'];
-let leads=[],pw='';try{pw=sessionStorage.getItem('pw')||''}catch{}
+// the passcode is asked for on every visit and never saved
+let leads=[],pw='';try{sessionStorage.removeItem('pw')}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function csv(t){const R=[[]];let v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){v+='"';i++}else q=false}else v+=c}else if(c=='"')q=true;else if(c==','){R.at(-1).push(v);v=''}else if(c=='\n'){R.at(-1).push(v);v='';R.push([])}else if(c!='\r')v+=c}R.at(-1).push(v);const h=R.shift().map(x=>x.trim().toLowerCase());return R.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim()])))}
 const today=()=>new Date().toLocaleDateString('en-CA');
@@ -23,10 +24,10 @@ leads=merge([r('sample_founder','GHK','Replied','Sample: e-com founder','4',-9,-
 async function getData(){const r=await fetch('/api/data',{headers:{'x-passcode':encodeURIComponent(pw)},cache:'no-store'});if(r.status==401)throw new Error('pass');if(!r.ok)throw new Error('server');return r.json()}
 function show(d){try{leads=d.csv?merge(csv(d.csv)):[];note(!d.csv?'Could not reach the leads sheet. The rest still works. Press Refresh to try again.':leads.length?'':'Your sheet has no leads yet. Add one in Log a lead.',!!d.csv&&!leads.length)}catch{leads=[];note('The leads sheet came back in a shape I could not read.')}dash();list();extras(d)}
 async function load(){note('Loading your sheet');try{show(await getData())}catch{note('Could not refresh. Check your connection and try again.')}}
-async function open_(){$('#err').textContent='';$('#go').disabled=true;let d;try{d=await getData()}catch(e){$('#err').textContent=e.message=='pass'?'Wrong passcode.':'Could not load. Try again.';try{sessionStorage.removeItem('pw')}catch{}return}finally{$('#go').disabled=false}
-try{sessionStorage.setItem('pw',pw)}catch{}$('#gate').hidden=true;$('#app').hidden=$('#acts').hidden=$('#barwrap').hidden=false;show(d);route()}
+async function open_(){$('#err').textContent='';$('#go').disabled=true;let d;try{d=await getData()}catch(e){$('#err').textContent=e.message=='pass'?'Wrong passcode.':'Could not load. Try again.';$('#pw').value='';$('#pw').focus();return}finally{$('#go').disabled=false}
+$('#pw').value='';$('#gate').hidden=true;$('#app').hidden=$('#acts').hidden=$('#barwrap').hidden=false;show(d);route()}
 $('#st').innerHTML='<option value="">All stages</option>'+STAGES.map(s=>`<option>${s}</option>`).join('');
-$('#go').onclick=()=>{pw=$('#pw').value;open_()};$('#pw').onkeydown=e=>{if(e.key=='Enter')$('#go').click()};
+$('#go').onclick=()=>{pw=$('#pw').value.trim();open_()};$('#pw').onkeydown=e=>{if(e.key=='Enter')$('#go').click()};
 $('#q').oninput=$('#st').onchange=$('#ac').onchange=list;$('#ref').onclick=load;
 document.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.id=='demo')demo();if(d.t){if(location.hash=='#/'+d.t)route();location.hash='#/'+d.t;scrollTo(0,0)}if(d.up){history.replaceState(null,'','#/log');tab('log',d.up)};if(d.ig)window.open('https://instagram.com/'+encodeURIComponent(d.ig),'_blank','noopener');if(d.copy){const l=leads.find(x=>x.k==d.copy);navigator.clipboard.writeText(`@${l.k} | ${l['what they do']||'?'}\nStage: ${l.stage} (${l.days} days)\nBrand: ${l['personal brand score']||'?'}/10 | Fit: ${l['icp fit']||'?'}\nNeeds: ${l['help they need']||'?'}\nConcerns: ${l['objections or concerns']||'none yet'}`);b.textContent='Copied'}};
 
@@ -117,4 +118,3 @@ document.addEventListener('click',e=>{const b=e.target.closest('#calls button');
 if(d.mode){mode=d.mode;try{localStorage.setItem('cfmode',mode)}catch{}calls()}
 if(d.pick){const[i,to]=d.pick.split(':');picks=picks.slice(0,+i);picks[+i]=to;const y=scrollY;calls();scrollTo(0,y);const el=$('#calls').querySelector(`[data-b="${to}"]`);el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 if(d.restart){picks=[];calls();scrollTo(0,0)}});
-if(pw)open_();

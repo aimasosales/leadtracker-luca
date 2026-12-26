@@ -7,6 +7,7 @@ const { createHash, timingSafeEqual } = require('node:crypto');
 const sops = require('../content/sops.js');
 const numbers = require('../content/numbers.js');
 const links = require('../content/links.js');
+const calls = require('../content/calls.js');
 
 const hash = s => createHash('sha256').update(s).digest();
 
@@ -37,5 +38,5 @@ module.exports = async (req, res) => {
     await new Promise(r => setTimeout(r, 800));
     return res.status(401).json({ error: 'Wrong passcode' });
   }
-  res.status(200).json({ sops, numbers, links: withSheets(), csv: await leadsCsv() });
+  res.status(200).json({ sops, calls, numbers, links: withSheets(), csv: await leadsCsv() });
 };

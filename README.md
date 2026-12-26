@@ -5,6 +5,7 @@ Leads tracker, numbers and SOPs for the team. Pushing to `main` updates the live
 | Change | File |
 |---|---|
 | Scripts, flow, objections, daily list | `content/sops.js` |
+| Call flow tab | `content/calls.js` |
 | Numbers | `content/numbers.js` |
 | Links tab | `content/links.js` |
 | How it looks | `public/` |

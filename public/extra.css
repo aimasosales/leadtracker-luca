@@ -36,3 +36,11 @@ pre{font:14px/1.7 Manrope,sans-serif;white-space:pre-wrap;background:var(--s2);b
 .lk{display:block;padding:12px 0;border-top:1px solid var(--line);color:var(--tx);text-decoration:none}.lk:hover b{color:var(--gold)}.lk span{display:block;color:var(--mu)}
 @media(max-width:700px){body{padding:26px 16px}.src{grid-template-columns:1fr 1fr}.fork{gap:8px}.br{padding:11px 12px}.node{padding:16px}.kv{grid-template-columns:1fr;gap:0}.kv dt{padding-top:12px}.pick{gap:6px}.pick a{padding:12px 6px}}
 .two>.card{margin-bottom:0}.two{margin-bottom:14px}
+
+/* booked call: full scripts and tables that stack on phones */
+.say.full button{white-space:pre-line}.bl{margin-top:16px}.bl+.say{margin-top:5px}.bt{font-size:16px;margin:22px 0 4px}.bp{margin:12px 0;max-width:75ch}
+.chips a{color:var(--mu);text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:6px 13px;font-size:13px}.chips a:hover{color:var(--gold);border-color:var(--gold)}
+.bk{width:100%;border-collapse:collapse;margin:12px 0}.bk th{text-align:left;font-weight:500;color:var(--mu);font-size:13px}.bk th,.bk td{padding:10px 14px 10px 0;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.bk thead th{border:0;overflow-wrap:normal}.bk td:first-child{font-weight:700}
+.card.blue{background:#0e2444;border-color:#2f6fc4}.card.blue>small,.card.blue .bk th{color:#a9c9f5}.card.blue .bk th,.card.blue .bk td{border-color:#2b4a75}
+@media(max-width:700px){.bk thead{display:none}.bk,.bk tbody,.bk tr,.bk td{display:block}.bk tr{border-top:1px solid var(--line);padding:12px 0}.bk td{border:0;padding:3px 0}.bk td:not(:first-child):before{content:attr(data-h);display:block;color:var(--mu);font-size:12px;font-weight:400;margin-top:6px}.card.blue .bk td:before{color:#a9c9f5!important}}
+.bk td[data-h="#"],.bk td[data-h="When"]{white-space:nowrap}

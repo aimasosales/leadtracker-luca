@@ -51,7 +51,7 @@ columns($('#c-hour'),{...N.hours,labels:N.hours.values.map((_,h)=>hr(h)),tips:N.
 
 function links(){$('#links').innerHTML=`<div class="two">${D.links.map(g=>`<div class="card"><h2>${esc(g.group)}</h2>${g.items.map(i=>`<a class="lk" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(i.name)}</b><span>${esc(i.note)}</span></a>`).join('')}</div>`).join('')}</div>`}
 
-const PAGES={flow:'Master flow',setting:'Setter flow',booked:'After they book',say:'When they say...',daily:'Every day'};
+const PAGES={flow:'Master flow',setting:'Setter flow',booked:'After they book',bookedcall:'Booked call',say:'When they say...',daily:'Every day'};
 function branch(b,cls){const t=b.link?'a':'div';return`<${t} class="br ${cls}" ${b.link?`href="${esc(b.link)}"`:''}><b>${esc(b.label)}</b><span>${esc(b.do||'')}</span>${b.link?'<em>Open the script</em>':''}</${t}>`}
 const P={
 flow(){const S=D.sops,s=S.sources.find(x=>x.id==src);return`<div class="flow"><p class="lead">Start at the top. Left means fix that first. Right means keep moving. Tap any message to copy it.</p>
@@ -70,6 +70,11 @@ ${b.steps?`<dl class="kv">${b.steps.map(l=>{const m=l[1].match(/^"([^"]+)"$/);re
 ${b.text?`<pre>${esc(b.text)}</pre><button data-line="${esc(b.text)}">Copy this</button>`:''}${b.say?lines(b.say):''}
 ${b.kind=='resources'?`<dl class="kv">${S.resources.map(r=>{const u=S.links[r.key];return`<dt>${esc(r.want)}</dt><dd><p>${u?`<a style="color:var(--gold)" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(r.name)}</a>`:`${esc(r.name)} <span class="mu">(link not added yet)</span>`}</p>${lines([r.frame])}</dd>`}).join('')}</dl>`:''}
 ${b.note?`<p class="mu" style="margin-top:12px">${esc(b.note)}</p>`:''}</div>`).join('')}`},
+bookedcall(){const B=D.booked,md=s=>esc(fill(s)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const part=p=>p.title?`<h3 class="bt">${esc(p.title)}</h3>`:p.copy?`<p class="mu bl">${esc(p.label)}</p><div class="say full">${`<button data-line="${esc(fill(p.copy))}" title="Tap to copy">${esc(fill(p.copy))}</button>`}</div>`
+:p.rows?`<table class="bk"><thead><tr>${p.head.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(r=>`<tr>${r.map((c,i)=>`<td data-h="${esc(p.head[i])}">${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+:p.list?keys(p.list.map(fill)):`<p class="bp">${md(p.text)}</p>`;
+return`<p class="lead">${esc(B.intro)}</p><div class="chips">${B.sections.map(s=>`<a href="#/bookedcall/${s.id}">${esc(s.nav)}</a>`).join('')}</div>${B.sections.map(s=>`<div class="card ${s.id=='leverage'?'blue':''}" id="b-${s.id}"><small>${esc(s.when)} · ${esc(s.who)}</small><h2>${esc(s.title)}</h2>${s.parts.map(part).join('')}</div>`).join('')}<p class="mu">Updated ${esc(B.updated)}</p>`},
 say(){const S=D.sops,gs=[...new Set(S.says.map(x=>x.g))];return`<input id="sq" placeholder="Search what they said" aria-label="Search what they said" value="${esc(say.q)}" style="width:100%;max-width:420px"><div class="chips">${['',...gs].map(g=>`<button data-g="${esc(g)}" aria-pressed="${g==say.g}">${esc(g||'All')}</button>`).join('')}</div><div id="sl" class="two"></div>`},
 daily(){const S=D.sops,t=ticks();return`<div class="two"><div class="card"><h2>Before you log off</h2><p class="mu" style="margin-bottom:12px">Ticks stay on this phone and clear every day.</p>${S.daily.map((x,i)=>`<label class="tick"><input type="checkbox" data-tick="${i}" ${t.includes(i)?'checked':''}><span>${esc(x)}</span></label>`).join('')}</div><div class="card"><h2>Rules</h2>${keys(S.rules)}</div></div>`}};
 function ticks(){try{const t=JSON.parse(localStorage.getItem('ticks')||'{}');return t.d==today()?t.v:[]}catch{return[]}}

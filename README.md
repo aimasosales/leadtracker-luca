@@ -5,6 +5,7 @@ Lead totals, numbers and SOPs for the team. Pushing to `main` updates the live s
 | Change | File |
 |---|---|
 | Scripts, flow, objections, daily list | `content/sops.js` |
+| Booked call tab, every script in full | `content/booked.js` |
 | Call flow tab | `content/calls.js` |
 | Numbers | `content/numbers.js` |
 | Links tab | `content/links.js` |

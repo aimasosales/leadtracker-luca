@@ -9,6 +9,7 @@ const sops = require('../content/sops.js');
 const numbers = require('../content/numbers.js');
 const links = require('../content/links.js');
 const calls = require('../content/calls.js');
+const booked = require('../content/booked.js');
 const stats = require('../lib/stats.js');
 
 const hash = s => createHash('sha256').update(s).digest();
@@ -41,5 +42,5 @@ module.exports = async (req, res) => {
     return res.status(401).json({ error: 'Wrong passcode' });
   }
   const csv = await leadsCsv();
-  res.status(200).json({ sops, calls, numbers, links: withSheets(), tracker: csv ? stats(csv) : null });
+  res.status(200).json({ sops, booked, calls, numbers, links: withSheets(), tracker: csv ? stats(csv) : null });
 };

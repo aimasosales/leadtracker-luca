@@ -4,10 +4,10 @@ let pw='';try{sessionStorage.removeItem('pw')}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date().toLocaleDateString('en-CA');
 function bars(items){const max=Math.max(1,...items.map(x=>x[1]));return items.map(([n,c])=>`<div class="bar"><span>${n}</span><span><i style="width:${c/max*100}%"></i></span><span>${c}</span></div>`).join('')}
-function dash(){const s=D.tracker;if(!s){$('#dash').innerHTML='';return}
+function dash(){const s=D.tracker;if(!s){$('#dash').innerHTML='<div class="box glow" id="glow"></div>';return weekly()}
 const card=(a,b,c='')=>`<div class="box"><span class="num ${c}">${b}</span><span class="mu">${a}</span></div>`;
-$('#dash').innerHTML=`<div class="grid">${card('Leads tracked',s.total)}${card('Reply rate',s.total?Math.round(s.replied/s.total*100)+'%':'–')}${card('Reached a call',s.reachedCall)}${card('Follow ups due',s.due,s.due?'late':'')}${card('Open with no next date',s.noDate)}</div>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><div class="box"><h2>Where they are now</h2>${bars(s.stages)}</div><div class="box"><h2>By account</h2>${bars(s.accounts)}</div></div>`}
+$('#dash').innerHTML=`<div class="grid">${card('Leads tracked',s.total)}${card('Reply rate',s.total?Math.round(s.replied/s.total*100)+'%':'–')}${card('Reached a call',s.reachedCall)}${card('Follow ups due',s.due,s.due?'late':'')}${card('Open with no next date',s.noDate)}</div><div class="box glow" id="glow"></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><div class="box"><h2>Where they are now</h2>${bars(s.stages)}</div><div class="box"><h2>By account</h2>${bars(s.accounts)}</div></div>`;weekly()}
 function tab(t){document.querySelectorAll('[data-t]').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));for(const i of['dash','log','calls','nums','sops','links'])$('#'+i).hidden=i!=t;glass(t);if(t=='calls'&&D)calls();if(t=='log'&&!$('#f').dataset.tallySrc){const f=$('#f');f.removeAttribute('src');f.dataset.tallySrc=`https://tally.so/embed/9Ndp44?alignLeft=1&hideTitle=1&dynamicHeight=1`;if(window.Tally)Tally.loadEmbeds()}}
 function note(t){$('#note').textContent=t}
 async function getData(){const r=await fetch('/api/data',{headers:{'x-passcode':encodeURIComponent(pw)},cache:'no-store'});if(r.status==401)throw new Error('pass');if(!r.ok)throw new Error('server');return r.json()}
@@ -85,6 +85,35 @@ if(n<0){if(bar.x==null)bar.x=0;return glassPaint()}
 if(bar.x==null||matchMedia('(prefers-reduced-motion: reduce)').matches){bar.x=n;return glassPaint()}
 const from=bar.x,t0=performance.now();(function tick(now){const s=Math.max(0,(now-t0)/1000),p=s>1.2?1:spring(s);bar.x=from+(n-from)*p;glassPaint();if(p!==1)bar.raf=requestAnimationFrame(tick)})(t0)}
 new ResizeObserver(()=>{if(bar.x!=null)glassPaint()}).observe($('#barwrap'));
+
+// ---- Week by week chart on Home: area with glowing dots, after @sean0205 on 21st.dev
+let wk='leads',wkSize;
+const day=s=>new Date(s+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+function weekly(){const W=D.numbers.weekly,s=W.series.find(x=>x.id==wk),sum=a=>a.some(v=>v==null)?null:a.reduce((x,y)=>x+y,0),now=sum(s.values.slice(-4)),was=sum(s.values.slice(-8,-4));
+$('#glow').innerHTML=`<div class="glow-h"><div><h2>${esc(s.name)} each week${now!=null&&was?`<span class="badge">${now>was?'↑':now<was?'↓':'='} ${now} in the last 4 weeks, ${was} in the 4 before</span>`:''}</h2><p class="mu">${esc(s.source)}. Updated ${esc(W.updated)}</p></div><div class="seg">${W.series.map(x=>`<button data-wk="${x.id}" aria-pressed="${x.id==wk}">${esc(x.name)}</button>`).join('')}</div></div>
+<div class="plot" id="plot" tabindex="0" role="img" aria-label="${esc(s.name)} per week. ${esc(s.say)} Use the arrow keys to read each week."><svg></svg><div class="tip" hidden></div></div><p class="now">${esc(s.say)}</p>
+<details class="tbl"><summary>See it as a table</summary><table><tr><th>Week of</th><th>${esc(s.name)}</th></tr>${W.weeks.map((w,i)=>`<tr><td>${day(w)}</td><td>${s.values[i]??'No data'}</td></tr>`).join('')}</table></details>`;
+wkSize?.disconnect();wkSize=new ResizeObserver(plot);wkSize.observe($('#plot'))}
+function plot(){const box=$('#plot');if(!box||!box.clientWidth)return;const W=D.numbers.weekly,s=W.series.find(x=>x.id==wk),v=s.values,n=v.length,w=box.clientWidth,h=box.clientHeight,l=34,rt=14,t=34,b=28,
+max=Math.max(...v.map(x=>x??0),1),step=[1,2,5,10,20,25,50,100,200,500].find(x=>max/x<=4)||1000,top=Math.ceil(max/step)*step,X=i=>l+(w-l-rt)*i/(n-1),Y=x=>t+(h-t-b)*(1-x/top);
+// a week with no number breaks the line instead of dropping to 0. Monotone curve, so it never dips below the real points
+const runs=[];v.forEach((x,i)=>{if(x==null)return;v[i-1]==null||!runs.length?runs.push([i]):runs.at(-1).push(i)});
+const line=r=>{const p=r.map(i=>[X(i),Y(v[i])]),d=p.slice(1).map((q,i)=>(q[1]-p[i][1])/(q[0]-p[i][0])),m=p.map((_,i)=>i==0?d[0]||0:i==p.length-1?d[i-1]:d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));return p.map((q,i)=>{if(!i)return`M${q[0]} ${q[1]}`;const a=p[i-1],g=(q[0]-a[0])/3;return`C${a[0]+g} ${a[1]+m[i-1]*g} ${q[0]-g} ${q[1]-m[i]*g} ${q[0]} ${q[1]}`}).join('')};
+const every=Math.ceil(n/((w-l-rt)/58)),grid=[];for(let y=0;y<=top;y+=step)grid.push(y);
+const svg=box.querySelector('svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+svg.innerHTML=`<defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stop-color="#d9bf7f" stop-opacity=".38"/><stop offset="95%" stop-color="#d9bf7f" stop-opacity="0"/></linearGradient>
+<filter id="gl" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="gd" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+${grid.map(y=>`<path class="g" d="M${l} ${Y(y)}H${w-rt}"/><text x="${l-9}" y="${Y(y)+4}" text-anchor="end">${y}</text>`).join('')}
+${v.map((_,i)=>(n-1-i)%every?'':`<text x="${X(i)}" y="${h-6}" text-anchor="${i==n-1?'end':'middle'}" ${i==n-1?`dx="${rt-2}"`:''}>${day(W.weeks[i])}</text>`).join('')}
+${runs.map(r=>r.length>1?`<path fill="url(#gf)" d="${line(r)}L${X(r.at(-1))} ${Y(0)}L${X(r[0])} ${Y(0)}Z"/><path class="ln" filter="url(#gl)" d="${line(r)}"/>`:'').join('')}
+<path class="cur" d="" />${v.map((x,i)=>x==null?'':`<circle class="dot" data-i="${i}" cx="${X(i)}" cy="${Y(x)}" r="4" filter="url(#gd)"/>`).join('')}
+${v.map((x,i)=>{const m=s.marks?.[W.weeks[i]];return m||x==max?`<text class="pk" x="${i?X(i):X(i)-4}" y="${Y(x)-14}" text-anchor="${i?'middle':'start'}">${x}${m&&w>560?` <tspan>${esc(m)}</tspan>`:''}</text>`:''}).join('')}`;
+const tip=box.querySelector('.tip');let at=-1;const show=i=>{at=i;svg.querySelectorAll('.dot').forEach(c=>c.setAttribute('r',c.dataset.i==i?6.5:4));svg.querySelector('.cur').setAttribute('d',i<0?'':`M${X(i)} ${t-6}V${Y(0)}`);tip.hidden=i<0;if(i<0)return;
+tip.innerHTML=`<span>Week of ${day(W.weeks[i])}</span><b>${v[i]==null?'No data':v[i]+' '+esc(v[i]==1?s.unit.slice(0,-1):s.unit)}</b>`;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(w-tw,X(i)+(X(i)+tw+16>w?-tw-14:14)))+'px';tip.style.top=Math.max(0,Math.min(h-90,Y(v[i]??0)-20))+'px'};
+box.onpointermove=box.onpointerdown=e=>{const x=e.clientX-box.getBoundingClientRect().left;show(Math.max(0,Math.min(n-1,Math.round((x-l)/(w-l-rt)*(n-1)))))};
+box.onpointerleave=e=>{if(e.pointerType=='mouse')show(-1)};box.onblur=()=>show(-1);
+box.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();show(at<0?(k>0?0:n-1):Math.max(0,Math.min(n-1,at+k)))}else if(e.key=='Escape')show(-1)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wk]');if(b){wk=b.dataset.wk;weekly()}});
 
 // ---- Call flow, see content/calls.js
 const small=matchMedia('(max-width:820px)');let mode='',picks=[];try{mode=localStorage.getItem('cfmode')||''}catch{}

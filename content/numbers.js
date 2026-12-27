@@ -3,6 +3,19 @@
 // The % on a step is worked out from the step above it.
 module.exports = {
   updated: "26 Dec 2026",
+  // The chart on Home. One point per week, starting on that Monday. Use null for a week we have no number for, never 0.
+  weekly: {
+    updated: "27 Dec 2026",
+    weeks: ["2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"],
+    series: [
+      { id: "leads", name: "New leads", unit: "leads", source: "Filled the short form or replied to a keyword story. Tally and Mochi, team tests taken out",
+        values: [63, 15, 108, 2, 3, 3, 2, 1, 5, 3, 1, 1, 0, 1, 0], marks: { "2026-09-14": "Keyword stories", "2026-09-28": "Keyword stories" },
+        say: "174 of the 208 leads replied to keyword stories between 19 Sep and 2 Oct. The 12 weeks since brought 22." },
+      { id: "chats", name: "New chats", unit: "chats", source: "Everyone who messaged Luca, leads or not. Mochi, from 15 Sep",
+        values: [107, 53, 132, 18, 39, 35, 45, 33, 24, 52, 30, 20, 22, 19, 19],
+        say: "People still message every week, even without a keyword story." }
+    ]
+  },
   top: [
     { label: "Real leads", n: 208, note: "Filled the form or replied to a keyword story" },
     { label: "Good fit", n: 35, of: 208, note: "of real leads" },

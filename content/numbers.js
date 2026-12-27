@@ -3,7 +3,7 @@
 // The % on a step is worked out from the step above it.
 module.exports = {
   updated: "26 Dec 2026",
-  // The chart on Home. One point per week, starting on that Monday. Use null for a week we have no number for, never 0.
+  // The chart on the Numbers tab. One point per week, starting on that Monday. Use null for a week we have no number for, never 0.
   weekly: {
     updated: "27 Dec 2026",
     weeks: ["2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"],

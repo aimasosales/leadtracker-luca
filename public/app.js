@@ -4,10 +4,10 @@ let pw='';try{sessionStorage.removeItem('pw')}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date().toLocaleDateString('en-CA');
 function bars(items){const max=Math.max(1,...items.map(x=>x[1]));return items.map(([n,c])=>`<div class="bar"><span>${n}</span><span><i style="width:${c/max*100}%"></i></span><span>${c}</span></div>`).join('')}
-function dash(){const s=D.tracker;if(!s){$('#dash').innerHTML='<div class="box glow" id="glow"></div>';return weekly()}
+function dash(){const s=D.tracker;if(!s){$('#dash').innerHTML='';return}
 const card=(a,b,c='')=>`<div class="box"><span class="num ${c}">${b}</span><span class="mu">${a}</span></div>`;
-$('#dash').innerHTML=`<div class="grid">${card('Leads tracked',s.total)}${card('Reply rate',s.total?Math.round(s.replied/s.total*100)+'%':'–')}${card('Reached a call',s.reachedCall)}${card('Follow ups due',s.due,s.due?'late':'')}${card('Open with no next date',s.noDate)}</div><div class="box glow" id="glow"></div>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><div class="box"><h2>Where they are now</h2>${bars(s.stages)}</div><div class="box"><h2>By account</h2>${bars(s.accounts)}</div></div>`;weekly()}
+$('#dash').innerHTML=`<div class="grid">${card('Leads tracked',s.total)}${card('Reply rate',s.total?Math.round(s.replied/s.total*100)+'%':'–')}${card('Reached a call',s.reachedCall)}${card('Follow ups due',s.due,s.due?'late':'')}${card('Open with no next date',s.noDate)}</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><div class="box"><h2>Where they are now</h2>${bars(s.stages)}</div><div class="box"><h2>By account</h2>${bars(s.accounts)}</div></div>`}
 function tab(t){document.querySelectorAll('[data-t]').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));for(const i of['dash','log','calls','nums','sops','links'])$('#'+i).hidden=i!=t;glass(t);if(t=='calls'&&D)calls();if(t=='log'&&!$('#f').dataset.tallySrc){const f=$('#f');f.removeAttribute('src');f.dataset.tallySrc=`https://tally.so/embed/9Ndp44?alignLeft=1&hideTitle=1&dynamicHeight=1`;if(window.Tally)Tally.loadEmbeds()}}
 function note(t){$('#note').textContent=t}
 async function getData(){const r=await fetch('/api/data',{headers:{'x-passcode':encodeURIComponent(pw)},cache:'no-store'});if(r.status==401)throw new Error('pass');if(!r.ok)throw new Error('server');return r.json()}
@@ -32,9 +32,10 @@ function numbers(){const N=D.numbers;
 const bar=(l,n,max,p,why)=>`<div><div class="l"><b>${esc(l)}</b><span>${n==null?esc(why||'No data'):n+(p?` <span class="pct">${p}</span>`:'')}</span></div><i class="${n==null?'none':''}" style="width:${n==null?100:n/max*100}%"></i></div>`;
 $('#nums').innerHTML=`<p class="mu" style="margin-bottom:14px">Updated ${esc(N.updated)}. The Home tab is live from the leads sheet, these are updated by hand.</p>
 <div class="grid">${N.top.map(t=>`<div class="box"><span class="num">${t.n==null?'–':t.n}</span><b>${esc(t.label)}</b><br><span class="mu">${t.of?`<span class="pct">${p100(t.n,t.of)}</span> `:''}${esc(t.note)}</span></div>`).join('')}</div>
+<div class="box glow" id="glow" style="margin-top:14px"></div>
 <div class="two">${N.funnels.map(f=>{const m=f.steps[0][1];return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.steps.map((s,i)=>bar(s[0],s[1],m,i&&s[1]!=null?p100(s[1],f.base?m:f.steps[i-1][1]):'',s[2])).join('')}</div><p class="now">${esc(f.say)}</p></div>`}).join('')}
 ${N.splits.map(f=>`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.parts.map(s=>bar(s[0],s[1],f.total,p100(s[1],f.total))).join('')}</div></div>`).join('')}
-<div class="card"><h2>No number yet</h2>${N.missing.map(m=>`<p style="margin-top:12px"><b>${esc(m[0])}</b><br><span class="mu">${esc(m[1])}</span></p>`).join('')}</div></div>`}
+<div class="card"><h2>No number yet</h2>${N.missing.map(m=>`<p style="margin-top:12px"><b>${esc(m[0])}</b><br><span class="mu">${esc(m[1])}</span></p>`).join('')}</div></div>`;weekly()}
 
 function links(){$('#links').innerHTML=`<div class="two">${D.links.map(g=>`<div class="card"><h2>${esc(g.group)}</h2>${g.items.map(i=>`<a class="lk" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(i.name)}</b><span>${esc(i.note)}</span></a>`).join('')}</div>`).join('')}</div>`}
 
@@ -86,7 +87,7 @@ if(bar.x==null||matchMedia('(prefers-reduced-motion: reduce)').matches){bar.x=n;
 const from=bar.x,t0=performance.now();(function tick(now){const s=Math.max(0,(now-t0)/1000),p=s>1.2?1:spring(s);bar.x=from+(n-from)*p;glassPaint();if(p!==1)bar.raf=requestAnimationFrame(tick)})(t0)}
 new ResizeObserver(()=>{if(bar.x!=null)glassPaint()}).observe($('#barwrap'));
 
-// ---- Week by week chart on Home: area with glowing dots, after @sean0205 on 21st.dev
+// ---- Week by week chart on Numbers: area with glowing dots, after @sean0205 on 21st.dev
 let wk='leads',wkSize;
 const day=s=>new Date(s+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 function weekly(){const W=D.numbers.weekly,s=W.series.find(x=>x.id==wk),sum=a=>a.some(v=>v==null)?null:a.reduce((x,y)=>x+y,0),now=sum(s.values.slice(-4)),was=sum(s.values.slice(-8,-4));

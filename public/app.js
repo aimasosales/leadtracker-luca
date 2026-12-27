@@ -4,11 +4,7 @@ let pw='';try{sessionStorage.removeItem('pw')}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date().toLocaleDateString('en-CA');
 function bars(items){const max=Math.max(1,...items.map(x=>x[1]));return items.map(([n,c])=>`<div class="bar"><span>${n}</span><span><i style="width:${c/max*100}%"></i></span><span>${c}</span></div>`).join('')}
-function dash(){const s=D.tracker;if(!s){$('#dash').innerHTML='';return}
-const card=(a,b,c='')=>`<div class="box"><span class="num ${c}">${b}</span><span class="mu">${a}</span></div>`;
-$('#dash').innerHTML=`<div class="grid">${card('Leads tracked',s.total)}${card('Reply rate',s.total?Math.round(s.replied/s.total*100)+'%':'–')}${card('Reached a call',s.reachedCall)}${card('Follow ups due',s.due,s.due?'late':'')}${card('Open with no next date',s.noDate)}</div>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><div class="box"><h2>Where they are now</h2>${bars(s.stages)}</div><div class="box"><h2>By account</h2>${bars(s.accounts)}</div></div>`}
-function tab(t){document.querySelectorAll('[data-t]').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));for(const i of['dash','log','calls','nums','sops','links'])$('#'+i).hidden=i!=t;glass(t);if(t=='calls'&&D)calls();if(t=='log'&&!$('#f').dataset.tallySrc){const f=$('#f');f.removeAttribute('src');f.dataset.tallySrc=`https://tally.so/embed/9Ndp44?alignLeft=1&hideTitle=1&dynamicHeight=1`;if(window.Tally)Tally.loadEmbeds()}}
+function tab(t){document.querySelectorAll('[data-t]').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));for(const i of['dash','log','calls','sops','links'])$('#'+i).hidden=i!=t;glass(t);if(t=='calls'&&D)calls();if(t=='log'&&!$('#f').dataset.tallySrc){const f=$('#f');f.removeAttribute('src');f.dataset.tallySrc=`https://tally.so/embed/9Ndp44?alignLeft=1&hideTitle=1&dynamicHeight=1`;if(window.Tally)Tally.loadEmbeds()}}
 function note(t){$('#note').textContent=t}
 async function getData(){const r=await fetch('/api/data',{headers:{'x-passcode':encodeURIComponent(pw)},cache:'no-store'});if(r.status==401)throw new Error('pass');if(!r.ok)throw new Error('server');return r.json()}
 function show(d){note(!d.tracker?'Could not reach the leads sheet. The rest still works. Press Refresh to try again.':d.tracker.total?'':'No leads logged yet. Add one in Log a lead.');extras(d)}
@@ -19,7 +15,7 @@ $('#go').onclick=()=>{pw=$('#pw').value.trim();open_()};$('#pw').onkeydown=e=>{i
 $('#ref').onclick=load;
 document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.t){if(location.hash=='#/'+d.t)route();location.hash='#/'+d.t;scrollTo(0,0)}};
 
-// ---- Numbers, SOPs and Links. The words come from /api/data after the passcode, see content/.
+// ---- Home, SOPs and Links. The words come from /api/data after the passcode, see content/.
 let D=null,src='form',say={q:'',g:''},me='';try{me=localStorage.getItem('me')||''}catch{}
 const fill=s=>s.replace(/\[you\]/g,me||'[you]').replace('[booking link]',D.sops.links.booking||'[booking link]');
 const lines=a=>`<div class="say">${a.map(s=>`<button data-line="${esc(fill(s))}" title="Tap to copy">${esc(fill(s))}</button>`).join('')}</div>`;
@@ -28,14 +24,30 @@ const wire=d=>`<svg class="wire" viewBox="0 0 100 30" preserveAspectRatio="none"
 const p100=(a,b)=>Math.round(a/b*100)+'%';
 const GO={keep:'Keep going',later:'Save a date',luca:'Ask Luca',stop:'Stop here'};
 
-function numbers(){const N=D.numbers;
+const plot=(id,label)=>`<div class="plot" id="${id}" tabindex="0" role="img" aria-label="${esc(label)} Use the arrow keys to read each value."></div>`;
+const table=(head,rows)=>`<details class="tbl"><summary>See it as a table</summary><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c??'No data')}</td>`).join('')}</tr>`).join('')}</table></details>`;
+const chart=(id,c,head,rows,key='')=>`<div class="card"><h2>${esc(c.title)}</h2><p class="mu">${esc(c.source)}</p>${key}${plot(id,c.title+'. '+c.say)}<p class="now">${esc(c.say)}</p>${table(head,rows)}</div>`;
+function home(){const N=D.numbers,W=N.weekly.weeks,T=D.tracker,hr=h=>(h%12||12)+(h<12?'am':'pm');
 const bar=(l,n,max,p,why)=>`<div><div class="l"><b>${esc(l)}</b><span>${n==null?esc(why||'No data'):n+(p?` <span class="pct">${p}</span>`:'')}</span></div><i class="${n==null?'none':''}" style="width:${n==null?100:n/max*100}%"></i></div>`;
-$('#nums').innerHTML=`<p class="mu" style="margin-bottom:14px">Updated ${esc(N.updated)}. The Home tab is live from the leads sheet, these are updated by hand.</p>
-<div class="grid">${N.top.map(t=>`<div class="box"><span class="num">${t.n==null?'–':t.n}</span><b>${esc(t.label)}</b><br><span class="mu">${t.of?`<span class="pct">${p100(t.n,t.of)}</span> `:''}${esc(t.note)}</span></div>`).join('')}</div>
-<div class="box glow" id="glow" style="margin-top:14px"></div>
-<div class="two">${N.funnels.map(f=>{const m=f.steps[0][1];return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.steps.map((s,i)=>bar(s[0],s[1],m,i&&s[1]!=null?p100(s[1],f.base?m:f.steps[i-1][1]):'',s[2])).join('')}</div><p class="now">${esc(f.say)}</p></div>`}).join('')}
-${N.splits.map(f=>`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.parts.map(s=>bar(s[0],s[1],f.total,p100(s[1],f.total))).join('')}</div></div>`).join('')}
-<div class="card"><h2>No number yet</h2>${N.missing.map(m=>`<p style="margin-top:12px"><b>${esc(m[0])}</b><br><span class="mu">${esc(m[1])}</span></p>`).join('')}</div></div>`;weekly()}
+const tile=(a,b,c='')=>`<div class="box"><span class="num ${c}">${b}</span><span class="mu">${a}</span></div>`;
+const M=N.messages.series.map((s,i)=>({...s,color:INK[i]}));
+$('#dash').innerHTML=`<div class="grid">${N.top.map(t=>`<div class="box"><span class="num">${t.n==null?'–':t.n}</span><b>${esc(t.label)}</b><br><span class="mu">${t.of?`<span class="pct">${p100(t.n,t.of)}</span> `:''}${esc(t.note)}</span></div>`).join('')}</div>
+<div class="box glow" id="glow"></div>
+${T?`<h2 class="sec">Leads we logged <small>Live from the leads sheet</small></h2>
+<div class="grid">${tile('Leads tracked',T.total)}${tile('Reply rate',T.total?Math.round(T.replied/T.total*100)+'%':'–')}${tile('Reached a call',T.reachedCall)}${tile('Follow ups due',T.due,T.due?'late':'')}${tile('Open with no next date',T.noDate)}</div>
+<div class="two"><div class="card"><h2>Where they are now</h2>${bars(T.stages)}</div><div class="card"><h2>By account</h2>${bars(T.accounts)}</div></div>`:''}
+<h2 class="sec">Chats and calls <small>Updated by hand, ${esc(N.weekly.updated)}</small></h2>
+<div class="two wide">${chart('c-msg',N.messages,['Week of',...M.map(s=>s.name)],W.map((w,i)=>[day(w),...M.map(s=>s.values[i])]),`<div class="key">${M.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`)}
+${chart('c-call',N.calls,['Week of','Calls'],W.map((w,i)=>[day(w),N.calls.values[i]]))}
+${chart('c-hour',N.hours,['Hour','Messages'],N.hours.values.map((v,h)=>[hr(h),v]))}
+${chart('c-speed',N.speed,['Wait','Replies'],N.speed.values.map((v,i)=>[N.speed.tips[i],v]))}</div>
+<h2 class="sec">Who they are and where they stop <small>Updated by hand, ${esc(N.updated)}</small></h2>
+<div class="two">${N.donuts.map(d=>`<div class="card"><h2>${esc(d.title)}</h2><p class="mu">${esc(d.source)}</p>${donut(d)}</div>`).join('')}
+${N.funnels.map(f=>{const m=f.steps[0][1];return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.steps.map((s,i)=>bar(s[0],s[1],m,i&&s[1]!=null?p100(s[1],f.base?m:f.steps[i-1][1]):'',s[2])).join('')}</div><p class="now">${esc(f.say)}</p></div>`}).join('')}
+${N.splits.map(f=>{const m=Math.max(...f.parts.map(s=>s[1]));return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.parts.map(s=>bar(s[0],s[1],m,p100(s[1],f.total))).join('')}</div></div>`}).join('')}
+<div class="card"><h2>No number yet</h2>${N.missing.map(m=>`<p style="margin-top:12px"><b>${esc(m[0])}</b><br><span class="mu">${esc(m[1])}</span></p>`).join('')}</div></div>`;
+weekly();area($('#c-msg'),W,M);area($('#c-call'),W,[{...N.calls,color:'#d9bf7f'}]);
+columns($('#c-hour'),{...N.hours,labels:N.hours.values.map((_,h)=>hr(h)),tips:N.hours.values.map((_,h)=>`${hr(h)} to ${hr((h+1)%24)}`)});columns($('#c-speed'),N.speed)}
 
 function links(){$('#links').innerHTML=`<div class="two">${D.links.map(g=>`<div class="card"><h2>${esc(g.group)}</h2>${g.items.map(i=>`<a class="lk" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(i.name)}</b><span>${esc(i.note)}</span></a>`).join('')}</div>`).join('')}</div>`}
 
@@ -64,8 +76,8 @@ function ticks(){try{const t=JSON.parse(localStorage.getItem('ticks')||'{}');ret
 function sayList(){const q=say.q.toLowerCase();$('#sl').innerHTML=D.sops.says.filter(x=>(!say.g||x.g==say.g)&&(x.q+' '+x.a.join(' ')+x.note).toLowerCase().includes(q)).map(x=>`<div class="card" id="s-${x.id}" style="margin:0"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><h3 style="font-size:16px">${x.event?esc(x.q):'"'+esc(x.q)+'"'}</h3><span class="tag ${x.go}">${GO[x.go]}</span></div>${lines(x.a)}<p class="mu">${esc(x.note)}</p></div>`).join('')||'<p class="mu">Nothing for that yet. Ask in the group, then add it here.</p>'}
 function sops(p,id){if(p=='say'&&id)say={q:'',g:''};$('#sops').innerHTML=`<div class="sub">${Object.entries(PAGES).map(([k,n])=>`<a href="#/${k}" ${k==p?'aria-current="page"':''}>${n}</a>`).join('')}</div>${p=='daily'?'':`<label class="me">Your name in the messages <input id="me" value="${esc(me)}" autocomplete="given-name" maxlength="30"></label>`}${P[p](id)}`;
 if(p=='say')sayList();const el=id&&document.getElementById((p=='say'?'s-':'b-')+id);if(el){el.classList.add('hit');el.scrollIntoView()}else if(p=='setting')scrollTo(0,0)}
-function extras(d){D=d;dash();numbers();links();if(!$('#sops').hidden)route()}
-function route(){if(!D)return;const[,t,id]=location.hash.split('/');if(PAGES[t]||t=='sops'){tab('sops');sops(PAGES[t]?t:'flow',id)}else tab(['dash','log','calls','nums','links'].includes(t)?t:'dash')}
+function extras(d){D=d;home();links();if(!$('#sops').hidden)route()}
+function route(){if(!D)return;const[,t,id]=location.hash.split('/');if(PAGES[t]||t=='sops'){tab('sops');sops(PAGES[t]?t:'flow',id)}else tab(['dash','log','calls','links'].includes(t)?t:'dash')}
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(d.src){src=d.src;const y=scrollY;sops('flow');scrollTo(0,y)}
@@ -87,33 +99,12 @@ if(bar.x==null||matchMedia('(prefers-reduced-motion: reduce)').matches){bar.x=n;
 const from=bar.x,t0=performance.now();(function tick(now){const s=Math.max(0,(now-t0)/1000),p=s>1.2?1:spring(s);bar.x=from+(n-from)*p;glassPaint();if(p!==1)bar.raf=requestAnimationFrame(tick)})(t0)}
 new ResizeObserver(()=>{if(bar.x!=null)glassPaint()}).observe($('#barwrap'));
 
-// ---- Week by week chart on Numbers: area with glowing dots, after @sean0205 on 21st.dev
-let wk='leads',wkSize;
-const day=s=>new Date(s+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+// ---- The big week by week chart on Home, drawn by charts.js
+let wk='leads';
 function weekly(){const W=D.numbers.weekly,s=W.series.find(x=>x.id==wk),sum=a=>a.some(v=>v==null)?null:a.reduce((x,y)=>x+y,0),now=sum(s.values.slice(-4)),was=sum(s.values.slice(-8,-4));
 $('#glow').innerHTML=`<div class="glow-h"><div><h2>${esc(s.name)} each week${now!=null&&was?`<span class="badge">${now>was?'↑':now<was?'↓':'='} ${now} in the last 4 weeks, ${was} in the 4 before</span>`:''}</h2><p class="mu">${esc(s.source)}. Updated ${esc(W.updated)}</p></div><div class="seg">${W.series.map(x=>`<button data-wk="${x.id}" aria-pressed="${x.id==wk}">${esc(x.name)}</button>`).join('')}</div></div>
-<div class="plot" id="plot" tabindex="0" role="img" aria-label="${esc(s.name)} per week. ${esc(s.say)} Use the arrow keys to read each week."><svg></svg><div class="tip" hidden></div></div><p class="now">${esc(s.say)}</p>
-<details class="tbl"><summary>See it as a table</summary><table><tr><th>Week of</th><th>${esc(s.name)}</th></tr>${W.weeks.map((w,i)=>`<tr><td>${day(w)}</td><td>${s.values[i]??'No data'}</td></tr>`).join('')}</table></details>`;
-wkSize?.disconnect();wkSize=new ResizeObserver(plot);wkSize.observe($('#plot'))}
-function plot(){const box=$('#plot');if(!box||!box.clientWidth)return;const W=D.numbers.weekly,s=W.series.find(x=>x.id==wk),v=s.values,n=v.length,w=box.clientWidth,h=box.clientHeight,l=34,rt=14,t=34,b=28,
-max=Math.max(...v.map(x=>x??0),1),step=[1,2,5,10,20,25,50,100,200,500].find(x=>max/x<=4)||1000,top=Math.ceil(max/step)*step,X=i=>l+(w-l-rt)*i/(n-1),Y=x=>t+(h-t-b)*(1-x/top);
-// a week with no number breaks the line instead of dropping to 0. Monotone curve, so it never dips below the real points
-const runs=[];v.forEach((x,i)=>{if(x==null)return;v[i-1]==null||!runs.length?runs.push([i]):runs.at(-1).push(i)});
-const line=r=>{const p=r.map(i=>[X(i),Y(v[i])]),d=p.slice(1).map((q,i)=>(q[1]-p[i][1])/(q[0]-p[i][0])),m=p.map((_,i)=>i==0?d[0]||0:i==p.length-1?d[i-1]:d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));return p.map((q,i)=>{if(!i)return`M${q[0]} ${q[1]}`;const a=p[i-1],g=(q[0]-a[0])/3;return`C${a[0]+g} ${a[1]+m[i-1]*g} ${q[0]-g} ${q[1]-m[i]*g} ${q[0]} ${q[1]}`}).join('')};
-const every=Math.ceil(n/((w-l-rt)/58)),grid=[];for(let y=0;y<=top;y+=step)grid.push(y);
-const svg=box.querySelector('svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-svg.innerHTML=`<defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stop-color="#d9bf7f" stop-opacity=".38"/><stop offset="95%" stop-color="#d9bf7f" stop-opacity="0"/></linearGradient>
-<filter id="gl" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="gd" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-${grid.map(y=>`<path class="g" d="M${l} ${Y(y)}H${w-rt}"/><text x="${l-9}" y="${Y(y)+4}" text-anchor="end">${y}</text>`).join('')}
-${v.map((_,i)=>(n-1-i)%every?'':`<text x="${X(i)}" y="${h-6}" text-anchor="${i==n-1?'end':'middle'}" ${i==n-1?`dx="${rt-2}"`:''}>${day(W.weeks[i])}</text>`).join('')}
-${runs.map(r=>r.length>1?`<path fill="url(#gf)" d="${line(r)}L${X(r.at(-1))} ${Y(0)}L${X(r[0])} ${Y(0)}Z"/><path class="ln" filter="url(#gl)" d="${line(r)}"/>`:'').join('')}
-<path class="cur" d="" />${v.map((x,i)=>x==null?'':`<circle class="dot" data-i="${i}" cx="${X(i)}" cy="${Y(x)}" r="4" filter="url(#gd)"/>`).join('')}
-${v.map((x,i)=>{const m=s.marks?.[W.weeks[i]];return m||x==max?`<text class="pk" x="${i?X(i):X(i)-4}" y="${Y(x)-14}" text-anchor="${i?'middle':'start'}">${x}${m&&w>560?` <tspan>${esc(m)}</tspan>`:''}</text>`:''}).join('')}`;
-const tip=box.querySelector('.tip');let at=-1;const show=i=>{at=i;svg.querySelectorAll('.dot').forEach(c=>c.setAttribute('r',c.dataset.i==i?6.5:4));svg.querySelector('.cur').setAttribute('d',i<0?'':`M${X(i)} ${t-6}V${Y(0)}`);tip.hidden=i<0;if(i<0)return;
-tip.innerHTML=`<span>Week of ${day(W.weeks[i])}</span><b>${v[i]==null?'No data':v[i]+' '+esc(v[i]==1?s.unit.slice(0,-1):s.unit)}</b>`;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(w-tw,X(i)+(X(i)+tw+16>w?-tw-14:14)))+'px';tip.style.top=Math.max(0,Math.min(h-90,Y(v[i]??0)-20))+'px'};
-box.onpointermove=box.onpointerdown=e=>{const x=e.clientX-box.getBoundingClientRect().left;show(Math.max(0,Math.min(n-1,Math.round((x-l)/(w-l-rt)*(n-1)))))};
-box.onpointerleave=e=>{if(e.pointerType=='mouse')show(-1)};box.onblur=()=>show(-1);
-box.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();show(at<0?(k>0?0:n-1):Math.max(0,Math.min(n-1,at+k)))}else if(e.key=='Escape')show(-1)}}
+${plot('plot',s.name+' per week. '+s.say)}<p class="now">${esc(s.say)}</p>${table(['Week of',s.name],W.weeks.map((w,i)=>[day(w),s.values[i]]))}`;
+area($('#plot'),W.weeks,[{...s,color:'#d9bf7f'}])}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wk]');if(b){wk=b.dataset.wk;weekly()}});
 
 // ---- Call flow, see content/calls.js

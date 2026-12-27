@@ -1,6 +1,6 @@
 .sub{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}.sub a{color:var(--mu);text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:7px 15px}.sub a[aria-current]{color:var(--gold);border-color:var(--gold)}
 .lead{font-size:16px;max-width:62ch;margin-bottom:22px;color:var(--tx)}
-#sops h2,#nums h2,#links h2{margin-bottom:8px;font-size:24px;line-height:1.25}h3{font:700 14px Manrope,sans-serif;margin:0 0 4px}
+#sops h2,#dash h2,#links h2{margin-bottom:8px;font-size:24px;line-height:1.25}h3{font:700 14px Manrope,sans-serif;margin:0 0 4px}
 .me{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:24px;color:var(--mu)}.me input{width:150px}
 /* message bubbles */
 .say{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:12px 0}

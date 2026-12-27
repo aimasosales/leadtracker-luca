@@ -2,7 +2,7 @@
 // sheet: a name in the SHEET_LINKS setting in Vercel. Anyone with those links can read the leads, so never paste them here.
 module.exports = [
   { group: "Leads tracker", items: [
-    { name: "Log a lead form", url: "https://tally.so/r/9Ndp44", note: "Fills the Leads tab here" },
+    { name: "Log a lead form", url: "https://tally.so/r/9Ndp44", note: "Feeds the totals on Home" },
     { name: "Leads sheet", sheet: "leads", note: "Every update anyone logged" }
   ] },
   { group: "Short application (the live one)", items: [

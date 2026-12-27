@@ -1,4 +1,5 @@
-// Checks the passcode on the server, then returns the SOPs, the numbers and the leads sheet.
+// Checks the passcode on the server, then returns the SOPs, the numbers and totals from the leads sheet.
+// The sheet itself stays on the server. No lead's details are sent.
 // Set in Vercel > Settings > Environment Variables:
 //   TEAM_PASSCODE   the passcode people type
 //   LEADS_CSV       one or more CSV links to the leads sheet, separated by spaces, tried in order
@@ -8,6 +9,7 @@ const sops = require('../content/sops.js');
 const numbers = require('../content/numbers.js');
 const links = require('../content/links.js');
 const calls = require('../content/calls.js');
+const stats = require('../lib/stats.js');
 
 const hash = s => createHash('sha256').update(s).digest();
 
@@ -38,5 +40,6 @@ module.exports = async (req, res) => {
     await new Promise(r => setTimeout(r, 800));
     return res.status(401).json({ error: 'Wrong passcode' });
   }
-  res.status(200).json({ sops, calls, numbers, links: withSheets(), csv: await leadsCsv() });
+  const csv = await leadsCsv();
+  res.status(200).json({ sops, calls, numbers, links: withSheets(), tracker: csv ? stats(csv) : null });
 };

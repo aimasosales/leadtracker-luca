@@ -6,6 +6,65 @@ module.exports = {
  "intro": "From booked to paid. What to do, who does it, and every script in full. Tap a script to copy it.",
  "sections": [
   {
+   "nav": "What to record",
+   "id": "record",
+   "who": "Luca films it",
+   "when": "Before anyone books",
+   "title": "What to record, and what it covers",
+   "parts": [
+    {
+     "text": "**The offer video covers every reason to join, short. Everything else takes one or two and goes deep.** Clips set the frame, long videos build trust, the offer video gives the reasons, the page answers the doubts, and the client story goes back into clips."
+    },
+    {
+     "head": ["Reason to join", "Planted in", "Goes deep in", "Buyer is"],
+     "rows": [
+      ["People look me up and find nothing", "Podcast clips on Instagram", "Podcast, full episode", "Stranger, curious"],
+      ["He did it to himself first", "Podcast clips, his page", "My story on YouTube", "Stranger, curious"],
+      ["No year of trial and error", "Podcast, full episode", "What it costs, and why", "Curious, booked"],
+      ["One client pays for it", "Offer video", "What it costs, and why. Then their own number on the call", "Interested, booked"],
+      ["It's off my plate", "Offer video", "How it runs, and your part", "Booked"],
+      ["Better people around me", "Podcast with a founder", "Offer video. The rep sends a voice note from Luca", "Curious, interested"],
+      ["Now, not next year", "Offer video", "Is now the right time?", "Booked"],
+      ["The group is filling, price goes up", "Stories. **Only with a real number**", "The call", "Booked"],
+      ["He comes to me. **Only if Luca says yes**", "Nowhere yet", "The call", "High ticket"],
+      ["I can trust him", "Podcast, his page", "Who this isn't for, client story", "Booked"]
+     ]
+    },
+    {
+     "title": "The offer video, in order. 7 to 10 minutes"
+    },
+    {
+     "text": "Price early. The right people already have the money, they need the why."
+    },
+    {
+     "head": ["#", "Part", "What it says", "Reason it covers"],
+     "rows": [
+      ["1", "What he does", "One line, in the first 10 seconds. No long intro", "Is this for me?"],
+      ["2", "Why him", "New account from zero, 30k in 12 months. Check today's number", "He did it himself"],
+      ["3", "Why it matters", "Investors, clients and partners look you up before they reply", "The why problem"],
+      ["4", "The price", "The number, and what's in it. Said early, not at the end", "Money, no surprise"],
+      ["5", "Why it's worth it", "What one client is worth. What another year of guessing costs", "The money problem"],
+      ["6", "What it saves", "You turn up. Script, filming, edit and posting are done. **Only if that's the package**", "Time, off my plate"],
+      ["7", "The people", "The group chat, and who's in it by type. No names", "Better people"],
+      ["8", "Why now", "A trip, a raise, a launch. Group cap only with a real number", "Timing"],
+      ["9", "The doubts", "Do I need a camera? How much of my time? What if it doesn't work?", "Fear of wasting it"],
+      ["10", "Who it isn't for", "No running business yet, or wants a guarantee", "Trust"],
+      ["11", "Proof", "His page. Then a client who said yes in writing", "Does it work for me?"],
+      ["12", "Next step", "One link. Nothing else in the description", "None"]
+     ]
+    },
+    {
+     "title": "Podcast scenes"
+    },
+    {
+     "text": "One sitting, about an hour: two mics, a founder across the table, a real conversation. It gives the full episode, the Instagram clips and short answers for the page. Get the founder's yes in writing before any clip goes up. Each answer below is one clip."
+    },
+    {
+     "list": ["When did you notice people look you up before they answer you? (look me up)", "What did you get wrong on your first account? (no trial and error)", "What does a founder waste doing this alone? (time)", "What changes when founders are in one chat? (the people)", "Someone has a raise or launch in 3 months. What do they fix first? (why now)", "Who do you say no to? (trust)", "Someone laughs at paying for this. What do they say back? (money, once the price is set)"]
+    }
+   ]
+  },
+  {
    "nav": "Setter",
    "id": "stage",
    "who": "Setter",

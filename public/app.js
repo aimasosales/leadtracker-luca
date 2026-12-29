@@ -21,7 +21,7 @@ const fill=s=>s.replace(/\[you\]/g,me||'[you]').replace('[booking link]',D.sops.
 const lines=a=>`<div class="say">${a.map(s=>`<button data-line="${esc(fill(s))}" title="Tap to copy">${esc(fill(s))}</button>`).join('')}</div>`;
 const keys=a=>a&&a.length?`<ul class="keys">${a.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:'';
 const wire=d=>`<svg class="wire" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
-const p100=(a,b)=>Math.round(a/b*100)+'%';
+const p100=(a,b)=>a&&a/b<.005?'&lt;1%':Math.round(a/b*100)+'%';
 const GO={keep:'Keep going',later:'Save a date',luca:'Ask Luca',stop:'Stop here'};
 
 const plot=(id,label)=>`<div class="plot" id="${id}" tabindex="0" role="img" aria-label="${esc(label)} Use the arrow keys to read each value."></div>`;
@@ -31,9 +31,14 @@ const week=(w,i)=>day(w)+(D.numbers.weekly.partial&&i==D.numbers.weekly.weeks.le
 function home(){const N=D.numbers,W=N.weekly.weeks,T=D.tracker,hr=h=>(h%12||12)+(h<12?'am':'pm');
 const bar=(l,n,max,p,why)=>`<div><div class="l"><b>${esc(l)}</b><span>${n==null?esc(why||'No data'):n+(p?` <span class="pct">${p}</span>`:'')}</span></div><i class="${n==null?'none':''}" style="width:${n==null?100:n/max*100}%"></i></div>`;
 const tile=(a,b,c='')=>`<div class="box"><span class="num ${c}">${b}</span><span class="mu">${a}</span></div>`;
+const O=N.mochi,split=f=>{const m=Math.max(...f.parts.map(s=>s[1]));return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.parts.map(s=>bar(s[0],s[1],m,p100(s[1],f.total))).join('')}</div>${f.say?`<p class="now">${esc(f.say)}</p>`:''}</div>`};
 const M=N.messages.series.map((s,i)=>({...s,color:INK[i]}));
 $('#dash').innerHTML=`<div class="grid">${N.top.map(t=>`<div class="box"><span class="num">${t.n==null?'–':t.n}</span><b>${esc(t.label)}</b><br><span class="mu">${t.of?`<span class="pct">${p100(t.n,t.of)}</span> `:''}${esc(t.note)}</span></div>`).join('')}</div>
 <div class="box glow" id="glow"></div>
+<h2 class="sec">Mochi <small>Updated by hand, ${esc(N.updated)}</small></h2>
+<div class="grid">${O.tiles.map(t=>`<div class="box"><span class="num">${t.n==null?'–':t.n.toLocaleString('en')}</span><b>${esc(t.label)}</b><br><span class="mu">${esc(t.note)}</span></div>`).join('')}</div>
+<div class="two wide">${O.splits.map(split).join('')}<div class="card"><h2>${esc(O.donut.title)}</h2><p class="mu">${esc(O.donut.source)}</p>${donut(O.donut)}<p class="now">${esc(O.donut.say)}</p></div>
+${chart('c-day',O.days,['Day','Messages'],O.days.values.map((v,i)=>[O.days.tips[i],v]))}</div>
 ${T?`<h2 class="sec">Leads we logged <small>Live from the leads sheet</small></h2>
 <div class="grid">${tile('Leads tracked',T.total)}${tile('Reply rate',T.total?Math.round(T.replied/T.total*100)+'%':'–')}${tile('Reached a call',T.reachedCall)}${tile('Follow ups due',T.due,T.due?'late':'')}${tile('Open with no next date',T.noDate)}</div>
 <div class="two"><div class="card"><h2>Where they are now</h2>${bars(T.stages)}</div><div class="card"><h2>By account</h2>${bars(T.accounts)}</div></div>`:''}
@@ -45,10 +50,10 @@ ${chart('c-speed',N.speed,['Wait','Replies'],N.speed.values.map((v,i)=>[N.speed.
 <h2 class="sec">Who they are and where they stop <small>Updated by hand, ${esc(N.updated)}</small></h2>
 <div class="two">${N.donuts.map(d=>`<div class="card"><h2>${esc(d.title)}</h2><p class="mu">${esc(d.source)}</p>${donut(d)}</div>`).join('')}
 ${N.funnels.map(f=>{const m=f.steps[0][1];return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.steps.map((s,i)=>bar(s[0],s[1],m,i&&s[1]!=null?p100(s[1],f.base?m:f.steps[i-1][1]):'',s[2])).join('')}</div><p class="now">${esc(f.say)}</p></div>`}).join('')}
-${N.splits.map(f=>{const m=Math.max(...f.parts.map(s=>s[1]));return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.parts.map(s=>bar(s[0],s[1],m,p100(s[1],f.total))).join('')}</div></div>`}).join('')}
+${N.splits.map(split).join('')}
 <div class="card"><h2>No number yet</h2>${N.missing.map(m=>`<p style="margin-top:12px"><b>${esc(m[0])}</b><br><span class="mu">${esc(m[1])}</span></p>`).join('')}</div></div>`;
 weekly();area($('#c-msg'),W,M,N.weekly.partial);area($('#c-call'),W,[{...N.calls,color:'#d9bf7f'}],N.weekly.partial);
-columns($('#c-hour'),{...N.hours,labels:N.hours.values.map((_,h)=>hr(h)),tips:N.hours.values.map((_,h)=>`${hr(h)} to ${hr((h+1)%24)}`)});columns($('#c-speed'),N.speed)}
+columns($('#c-hour'),{...N.hours,labels:N.hours.values.map((_,h)=>hr(h)),tips:N.hours.values.map((_,h)=>`${hr(h)} to ${hr((h+1)%24)}`)});columns($('#c-speed'),N.speed);columns($('#c-day'),O.days)}
 
 function links(){$('#links').innerHTML=`<div class="two">${D.links.map(g=>`<div class="card"><h2>${esc(g.group)}</h2>${g.items.map(i=>`<a class="lk" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(i.name)}</b><span>${esc(i.note)}</span></a>`).join('')}</div>`).join('')}</div>`}
 

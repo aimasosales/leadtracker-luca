@@ -34,6 +34,30 @@ module.exports = {
       steps: [["New chats", 652], ["Qualified", 52], ["Booked", 14]], base: true,
       say: "Percentages here are out of all new chats." }
   ],
+  // The Mochi section on Home. Totals only.
+  mochi: {
+    tiles: [
+      { label: "New chats, last 30 days", n: 85, note: "151 in the 30 days before" },
+      { label: "Of those, good fit so far", n: 0, note: "2 in the 30 days before" },
+      { label: "Of those, booked so far", n: 0, note: "1 in the 30 days before" },
+      { label: "People in Mochi", n: 1504, note: "Everyone, all time" }
+    ],
+    splits: [
+      { title: "Where everyone is now", source: "Mochi stages on 29 Dec, all 1,504 people", total: 1504,
+        parts: [["New", 939], ["Not a fit", 267], ["In contact", 249], ["Good fit", 36], ["Booked a call", 12], ["No-show", 1]],
+        say: "249 people are in contact and 36 are marked good fit without a booked call." },
+      { title: "What holds people back", source: "Mochi's AI reading of chats, 15 Sep to 29 Dec, 107 objections", total: 107,
+        parts: [["Bad timing", 47], ["Money", 26], ["Chose someone else", 7], ["Needs someone else's OK", 5], ["Age", 4], ["Confidence", 3], ["Trust", 3], ["Something else", 12]],
+        say: "Bad timing comes up the most, 47 times out of 107." }
+    ],
+    donut: { title: "How people got into Mochi", source: "Mochi, everyone, all time", total: 1504,
+      parts: [["Comment", 870], ["Direct message", 300], ["Story reply", 266], ["We messaged first", 68]],
+      say: "Since 15 Sep, people were moved to booked 17 times: 14 from story replies, 3 from direct messages, none from comments." },
+    days: { title: "Which days people message", source: "Mochi, 15 Sep to 29 Dec. Days run 8am to 8am Malaysia time",
+      labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], tips: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      values: [1116, 1579, 750, 822, 709, 969, 1087], hot: [1], unit: "messages",
+      say: "Tuesday is the biggest day, 22% of all messages." }
+  },
   // More charts. Weekly ones use the same weeks as above.
   messages: { title: "Messages each week", source: "Mochi, 15 Sep to 29 Dec, all chats",
     series: [

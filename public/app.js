@@ -27,6 +27,7 @@ const GO={keep:'Keep going',later:'Save a date',luca:'Ask Luca',stop:'Stop here'
 const plot=(id,label)=>`<div class="plot" id="${id}" tabindex="0" role="img" aria-label="${esc(label)} Use the arrow keys to read each value."></div>`;
 const table=(head,rows)=>`<details class="tbl"><summary>See it as a table</summary><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c??'No data')}</td>`).join('')}</tr>`).join('')}</table></details>`;
 const chart=(id,c,head,rows,key='')=>`<div class="card"><h2>${esc(c.title)}</h2><p class="mu">${esc(c.source)}</p>${key}${plot(id,c.title+'. '+c.say)}<p class="now">${esc(c.say)}</p>${table(head,rows)}</div>`;
+const week=(w,i)=>day(w)+(D.numbers.weekly.partial&&i==D.numbers.weekly.weeks.length-1?', so far':'');
 function home(){const N=D.numbers,W=N.weekly.weeks,T=D.tracker,hr=h=>(h%12||12)+(h<12?'am':'pm');
 const bar=(l,n,max,p,why)=>`<div><div class="l"><b>${esc(l)}</b><span>${n==null?esc(why||'No data'):n+(p?` <span class="pct">${p}</span>`:'')}</span></div><i class="${n==null?'none':''}" style="width:${n==null?100:n/max*100}%"></i></div>`;
 const tile=(a,b,c='')=>`<div class="box"><span class="num ${c}">${b}</span><span class="mu">${a}</span></div>`;
@@ -37,8 +38,8 @@ ${T?`<h2 class="sec">Leads we logged <small>Live from the leads sheet</small></h
 <div class="grid">${tile('Leads tracked',T.total)}${tile('Reply rate',T.total?Math.round(T.replied/T.total*100)+'%':'–')}${tile('Reached a call',T.reachedCall)}${tile('Follow ups due',T.due,T.due?'late':'')}${tile('Open with no next date',T.noDate)}</div>
 <div class="two"><div class="card"><h2>Where they are now</h2>${bars(T.stages)}</div><div class="card"><h2>By account</h2>${bars(T.accounts)}</div></div>`:''}
 <h2 class="sec">Chats and calls <small>Updated by hand, ${esc(N.weekly.updated)}</small></h2>
-<div class="two wide">${chart('c-msg',N.messages,['Week of',...M.map(s=>s.name)],W.map((w,i)=>[day(w),...M.map(s=>s.values[i])]),`<div class="key">${M.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`)}
-${chart('c-call',N.calls,['Week of','Calls'],W.map((w,i)=>[day(w),N.calls.values[i]]))}
+<div class="two wide">${chart('c-msg',N.messages,['Week of',...M.map(s=>s.name)],W.map((w,i)=>[week(w,i),...M.map(s=>s.values[i])]),`<div class="key">${M.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`)}
+${chart('c-call',N.calls,['Week of','Calls'],W.map((w,i)=>[week(w,i),N.calls.values[i]]))}
 ${chart('c-hour',N.hours,['Hour','Messages'],N.hours.values.map((v,h)=>[hr(h),v]))}
 ${chart('c-speed',N.speed,['Wait','Replies'],N.speed.values.map((v,i)=>[N.speed.tips[i],v]))}</div>
 <h2 class="sec">Who they are and where they stop <small>Updated by hand, ${esc(N.updated)}</small></h2>
@@ -46,7 +47,7 @@ ${chart('c-speed',N.speed,['Wait','Replies'],N.speed.values.map((v,i)=>[N.speed.
 ${N.funnels.map(f=>{const m=f.steps[0][1];return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.steps.map((s,i)=>bar(s[0],s[1],m,i&&s[1]!=null?p100(s[1],f.base?m:f.steps[i-1][1]):'',s[2])).join('')}</div><p class="now">${esc(f.say)}</p></div>`}).join('')}
 ${N.splits.map(f=>{const m=Math.max(...f.parts.map(s=>s[1]));return`<div class="card"><h2>${esc(f.title)}</h2><p class="mu">${esc(f.source)}</p><div class="fn">${f.parts.map(s=>bar(s[0],s[1],m,p100(s[1],f.total))).join('')}</div></div>`}).join('')}
 <div class="card"><h2>No number yet</h2>${N.missing.map(m=>`<p style="margin-top:12px"><b>${esc(m[0])}</b><br><span class="mu">${esc(m[1])}</span></p>`).join('')}</div></div>`;
-weekly();area($('#c-msg'),W,M);area($('#c-call'),W,[{...N.calls,color:'#d9bf7f'}]);
+weekly();area($('#c-msg'),W,M,N.weekly.partial);area($('#c-call'),W,[{...N.calls,color:'#d9bf7f'}],N.weekly.partial);
 columns($('#c-hour'),{...N.hours,labels:N.hours.values.map((_,h)=>hr(h)),tips:N.hours.values.map((_,h)=>`${hr(h)} to ${hr((h+1)%24)}`)});columns($('#c-speed'),N.speed)}
 
 function links(){$('#links').innerHTML=`<div class="two">${D.links.map(g=>`<div class="card"><h2>${esc(g.group)}</h2>${g.items.map(i=>`<a class="lk" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(i.name)}</b><span>${esc(i.note)}</span></a>`).join('')}</div>`).join('')}</div>`}
@@ -106,10 +107,10 @@ new ResizeObserver(()=>{if(bar.x!=null)glassPaint()}).observe($('#barwrap'));
 
 // ---- The big week by week chart on Home, drawn by charts.js
 let wk='leads';
-function weekly(){const W=D.numbers.weekly,s=W.series.find(x=>x.id==wk),sum=a=>a.some(v=>v==null)?null:a.reduce((x,y)=>x+y,0),now=sum(s.values.slice(-4)),was=sum(s.values.slice(-8,-4));
-$('#glow').innerHTML=`<div class="glow-h"><div><h2>${esc(s.name)} each week${now!=null&&was?`<span class="badge">${now>was?'↑':now<was?'↓':'='} ${now} in the last 4 weeks, ${was} in the 4 before</span>`:''}</h2><p class="mu">${esc(s.source)}. Updated ${esc(W.updated)}</p></div><div class="seg">${W.series.map(x=>`<button data-wk="${x.id}" aria-pressed="${x.id==wk}">${esc(x.name)}</button>`).join('')}</div></div>
-${plot('plot',s.name+' per week. '+s.say)}<p class="now">${esc(s.say)}</p>${table(['Week of',s.name],W.weeks.map((w,i)=>[day(w),s.values[i]]))}`;
-area($('#plot'),W.weeks,[{...s,color:'#d9bf7f'}])}
+function weekly(){const W=D.numbers.weekly,s=W.series.find(x=>x.id==wk),sum=a=>a.some(v=>v==null)?null:a.reduce((x,y)=>x+y,0),full=W.partial?s.values.slice(0,-1):s.values,now=sum(full.slice(-4)),was=sum(full.slice(-8,-4));
+$('#glow').innerHTML=`<div class="glow-h"><div><h2>${esc(s.name)} each week${now!=null&&was?`<span class="badge">${now>was?'↑':now<was?'↓':'='} ${now} in the last 4 full weeks, ${was} in the 4 before</span>`:''}</h2><p class="mu">${esc(s.source)}. Updated ${esc(W.updated)}</p></div><div class="seg">${W.series.map(x=>`<button data-wk="${x.id}" aria-pressed="${x.id==wk}">${esc(x.name)}</button>`).join('')}</div></div>
+${plot('plot',s.name+' per week. '+s.say)}<p class="now">${esc(s.say)}</p>${table(['Week of',s.name],W.weeks.map((w,i)=>[week(w,i),s.values[i]]))}`;
+area($('#plot'),W.weeks,[{...s,color:'#d9bf7f'}],W.partial)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wk]');if(b){wk=b.dataset.wk;weekly()}});
 
 // ---- Call flow, see content/calls.js

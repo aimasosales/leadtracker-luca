@@ -20,7 +20,7 @@ function mount(box,n,draw){
 const gridLines=(at,Y,l,w,rt)=>at.map(y=>`<path class="g" d="M${l} ${Y(y)}H${w-rt}"/><text x="${l-9}" y="${Y(y)+4}" text-anchor="end">${y>=1000?y/1000+'k':y}</text>`).join('');
 
 // Smooth area with glowing dots, after @sean0205 on 21st.dev
-function area(box,weeks,series){
+function area(box,weeks,series,partial){
   const n=weeks.length,id=++chartId;
   mount(box,n,(svg,w,h)=>{
     const l=36,rt=14,t=34,b=28,max=Math.max(1,...series.flatMap(s=>s.values.map(v=>v??0))),{top,at}=steps(max);
@@ -37,7 +37,7 @@ ${series.map((s,k)=>runs(s.values).filter(r=>r.length>1).map(r=>`<path fill="url
 ${series.length>1?'':series[0].values.map((v,i)=>{const m=series[0].marks?.[weeks[i]];return m||v==max?`<text class="pk" x="${i?X(i):X(i)-4}" y="${Y(v)-14}" text-anchor="${i?'middle':'start'}">${v}${m&&w>560?` <tspan>${esc(m)}</tspan>`:''}</text>`:''}).join('')}`;
     return{X,Y:i=>Y(Math.max(...series.map(s=>s.values[i]??0))),at:x=>Math.round((x-l)/(w-l-rt)*(n-1)),
       mark(i){svg.querySelectorAll('.dot').forEach(c=>c.setAttribute('r',c.dataset.i==i?6.5:4));svg.querySelector('.cur').setAttribute('d',i<0?'':`M${X(i)} ${t-6}V${Y(0)}`)},
-      tip:i=>`<span>Week of ${day(weeks[i])}</span>${series.map(s=>`<b><i style="background:${s.color}"></i>${series.length>1?`${esc(s.name)}: `:''}${count(s.values[i],series.length>1?'':s.unit)}</b>`).join('')}`};
+      tip:i=>`<span>Week of ${day(weeks[i])}${partial&&i==n-1?', so far':''}</span>${series.map(s=>`<b><i style="background:${s.color}"></i>${series.length>1?`${esc(s.name)}: `:''}${count(s.values[i],series.length>1?'':s.unit)}</b>`).join('')}`};
   });
 }
 
